@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where 2 = 1 breaks</title>
+<style>
+:root{--a:#1746d1;--b:#dc3a14;--ab:#7b2a8c;--gap:#0a7550;--ink:#111;--soft:#eef0f4}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:20px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+section{padding:88px max(24px,calc((100vw - 1160px)/2))}
+h1,h2{font-weight:700;line-height:1.05;letter-spacing:-.02em;margin:0 0 24px;text-wrap:balance}
+h1{font-size:clamp(44px,6.4vw,88px)}
+h2{font-size:clamp(34px,4.4vw,58px)}
+p{margin:0 0 18px;max-width:62ch}
+i.a,i.b{font-weight:700}
+i.a{color:var(--a)}i.b{color:var(--b)}
+.g{color:var(--gap);font-weight:700}
+sup{font-size:.6em;line-height:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--a);outline-offset:3px}
+.btn{background:var(--ink);color:#fff;border:2px solid var(--ink);padding:10px 22px;min-height:48px;border-radius:0}
+.btn.alt{background:#fff;color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+
+.hero,.walk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center}
+.hero{min-height:100vh}
+.say{min-height:8.5em;font-size:22px;border-top:4px solid var(--ink);padding-top:16px;margin-top:28px}
+
+/* the proof as a list of tappable lines */
+.lines{list-style:none;margin:0;padding:0}
+.lines button{display:grid;grid-template-columns:1fr 1.4em 1fr;align-items:baseline;width:100%;background:none;border:0;padding:9px 12px;text-align:left;font-size:clamp(24px,2.7vw,37px);line-height:1.3;white-space:nowrap;transition:background .3s,color .3s,opacity .3s}
+.lines .l{text-align:right}.lines .e{text-align:center}
+.lines button:hover{background:var(--soft)}
+.lines button.on{background:var(--soft)}
+.lines button.bad{background:var(--ink);color:#fff}
+.lines button.bad i,.lines button.bad .g{color:#fff}
+.lines li.after{opacity:.35}
+.lines li{transition:opacity .4s,transform .5s cubic-bezier(.2,1.6,.4,1)}
+.snapped li.fell{transform:translateY(16px) rotate(-1.4deg)}
+
+.moves{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:36px;border-top:4px solid var(--ink)}
+.moves div{padding:20px 22px 0 0}
+.moves b{display:block;font-size:24px;line-height:1.2;margin-bottom:8px}
+
+.walkwrap{background:var(--soft)}
+.walk{align-items:start;margin-top:32px;gap:48px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#stage{width:100%;background:#fff;display:block}
+#stage rect{transition:fill .5s}
+#stage text{font-family:inherit;text-anchor:middle;font-size:26px;fill:var(--ink)}
+#stage .fade{animation:f .5s both}
+@keyframes f{from{opacity:0}}
+.ctl{display:flex;gap:10px;margin:16px 0;align-items:center;flex-wrap:wrap}
+.cap{min-height:12.5em}
+.cap h3{font-size:28px;line-height:1.2;margin:0 0 10px}
+.walk .lines button{grid-template-columns:1fr 1.2em 1fr 6.6em;font-size:clamp(19px,1.9vw,26px);padding:9px 10px}
+.walk .lines button:hover,.walk .lines button.on{background:#fff}
+.walk .lines button.bad{background:var(--ink)}
+.chk{font-size:19px;text-align:right;visibility:hidden}
+.seen .chk{visibility:visible}
+.pick{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.pick button{width:48px;height:48px;border:2px solid var(--ink);background:#fff;font-size:24px;line-height:1}
+.pick output{font-size:30px;min-width:1.2em;text-align:center;font-weight:700}
+
+.gap{background:var(--gap);color:#fff}
+.strips{display:flex;justify-content:center;align-items:flex-end;gap:clamp(24px,8vw,110px);height:340px;margin:34px 0 12px}
+.strip{display:flex;align-items:flex-end;gap:14px}
+.strip div{background:#fff;min-width:0}
+.strip span{font-size:22px;white-space:nowrap}
+.sums{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;font-size:clamp(24px,4vw,48px);font-weight:700;align-items:center;font-variant-numeric:tabular-nums}
+.sums :first-child{text-align:right}
+input[type=range]{width:100%;height:48px;accent-color:#fff;cursor:pointer}
+.gap :focus-visible,.dark :focus-visible{outline-color:#fff}
+.verdict{font-size:24px;min-height:4.6em;margin-top:10px}
+
+.dark{background:var(--ink);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:36px}
+.q{font-size:clamp(30px,3.6vw,46px);font-weight:700;margin-bottom:18px}
+.nums{display:flex;gap:10px;flex-wrap:wrap}
+.nums button{min-width:64px;height:60px;background:none;border:2px solid #fff;font-size:26px;transition:.2s}
+.nums button.yes{background:#fff;color:var(--ink)}
+.nums button.no{opacity:.35;text-decoration:line-through}
+.ans{min-height:5em;margin-top:18px}
+
+.how{counter-reset:h;list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.how li{counter-increment:h;border-top:4px solid var(--ink);padding-top:14px}
+.how li:before{content:counter(h);font-size:72px;line-height:1;font-weight:700;display:block}
+.how b{display:block;font-size:26px;line-height:1.2;margin:8px 0}
+.prac{border-top:0;padding-top:0}
+
+@media(max-width:860px){
+ body{font-size:19px}
+ section{padding-top:60px;padding-bottom:60px}
+ .hero,.walk,.two,.how{grid-template-columns:minmax(0,1fr);gap:32px}
+ .hero{min-height:0}
+ .moves{grid-template-columns:1fr 1fr}
+ .strips{height:290px;gap:20px}
+ .say{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div>
+    <h1>Seven lines prove that 2 = 1.</h1>
+    <p>Obviously it doesn't. So one of these lines isn't true, and everything under it comes down with it.</p>
+    <p><i class="a">a</i> and <i class="b">b</i> are just nicknames for two numbers. Line one says they're the same number.</p>
+    <div class="say" id="heroSay" aria-live="polite"><b>Tap the first line you don't believe.</b><br>A wrong guess is useful. Each one tells you why that line holds up.</div>
+  </div>
+  <ol class="lines" id="hero"></ol>
+</section>
+
+<section>
+  <h2>A proof is a chain of safe moves</h2>
+  <p>You start with something true. Then you make a move that can't turn a true thing false. Do that over and over, and the last line has to be true too.</p>
+  <p>So when the last line is nonsense, you don't have to stare at all of it. Somewhere, one move wasn't safe. These are the moves this proof uses:</p>
+  <div class="moves">
+    <div><b>Do the same to both sides</b>Add, subtract or multiply. Equal things stay equal.</div>
+    <div><b>Rewrite</b>Say the same amount another way, like 6 as 2 × 3.</div>
+    <div><b>Swap equals</b>If <i class="a">a</i> and <i class="b">b</i> are the same number, trade one for the other.</div>
+    <div><b>Divide both sides</b>Safe, with one exception. You can't divide by zero.</div>
+  </div>
+</section>
+
+<section class="walkwrap" id="walk">
+  <h2>Watch it happen</h2>
+  <p>Blue is <i class="a">a</i>, red is <i class="b">b</i>, and the algebra is drawn as real shapes. The column on the far right tests each line with an actual number.</p>
+  <div class="walk">
+    <div>
+      <svg id="stage" viewBox="0 0 640 420" role="img" aria-label="Picture of the current line"></svg>
+      <div class="ctl">
+        <button class="btn alt" id="back">Back</button>
+        <button class="btn" id="next">Next line</button>
+        <button class="btn alt" id="play">Play it all</button>
+      </div>
+      <div class="cap" id="cap" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="pick"><span>Let <i class="a">a</i> and <i class="b">b</i> both be</span><button id="dn" aria-label="Smaller number">−</button><output id="n">3</output><button id="up" aria-label="Bigger number">+</button></div>
+      <ol class="lines" id="list"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="gap">
+  <h2>Two strips with no width</h2>
+  <p>This is the whole trick. One strip is 6 tall, the other is 3 tall, and they share the same width. Drag the width down to zero.</p>
+  <div class="strips" aria-hidden="true">
+    <div class="strip"><span>6 tall</span><div id="s1" style="height:320px"></div></div>
+    <div class="strip"><div id="s2" style="height:160px"></div><span>3 tall</span></div>
+  </div>
+  <input type="range" id="w" min="0" max="10" step="1" value="10" aria-label="Width of both strips">
+  <div class="sums"><span id="m1"></span><span id="ms"></span><span id="m2"></span></div>
+  <p class="verdict" id="v" aria-live="polite"></p>
+</section>
+
+<section class="dark">
+  <h2>Why nobody can divide by zero</h2>
+  <p>Dividing is undoing a multiplication. It asks: what number did you start with? Tap your guesses.</p>
+  <div class="two">
+    <div><div class="q">? × 5 = 10</div><div class="nums" id="q5"></div><p class="ans" id="a5" aria-live="polite"></p></div>
+    <div><div class="q">? × 0 = 0</div><div class="nums" id="q0"></div><p class="ans" id="a0" aria-live="polite"></p></div>
+  </div>
+</section>
+
+<section>
+  <h2>How to crack one of these</h2>
+  <p>You don't need to spot the trick. You need a way to corner it.</p>
+  <ol class="how">
+    <li><b>Put in a real number</b>Letters hide things. Pick a number that fits line one, then work out both sides of every line.</li>
+    <li><b>Find the first false line</b>Skip the weird ending. Go down from the top until the two sides stop matching.</li>
+    <li><b>Question the move just above it</b>What did they do to get there, and when is that move not allowed?</li>
+  </ol>
+</section>
+
+<section class="walkwrap">
+  <div class="hero" style="min-height:0">
+    <div>
+      <h2>Your turn</h2>
+      <p>A different proof with a different trap. The number is already picked for you: <i>x</i> is −3. Tap the first line that isn't true.</p>
+      <div class="say" id="pracSay" aria-live="polite">Reminder: a negative times a negative is positive, so −3 × −3 is 9. And √9 means the positive root, 3.</div>
+    </div>
+    <ol class="lines" id="prac"></ol>
+  </div>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const A='<i class="a">a</i>',B='<i class="b">b</i>',S='<sup>2</sup>',G=`<span class="g">(${A} − ${B})</span>`;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const L=[
+ {l:A,r:B,c:n=>[n,n],h:'Start: they are the same number',
+  t:`Two lengths, one blue and one red, exactly as long as each other. Nothing to prove here. We're just told it.`,
+  g:`That one is given. It's the starting point: we decide the two numbers are the same.`},
+ {l:A+S,r:A+B,c:n=>[n*n,n*n],h:`Multiply both sides by a`,
+  t:`${A}${S} means ${A} × ${A}, which is a square. ${A}${B} means ${A} × ${B}. Since ${B} is the same length as ${A}, that's the same square again. Still true.`,
+  g:`That holds. Both sides were multiplied by ${A}. With 3s, it says 9 = 9.`},
+ {l:`${A+S} − ${B+S}`,r:`${A+B} − ${B+S}`,c:n=>[0,0],h:'Subtract b² from both sides',
+  t:`Take a red square away from each side. But the red square is the same size as what was there, so <b>nothing is left</b>. This line is true, and it says 0 = 0. The letters keep going as if something were still there.`,
+  g:`Good instinct, something sneaky does happen here. But it's true. With 3s, it says 0 = 0.`},
+ {l:`(${A} + ${B})${G}`,r:`${B}${G}`,c:n=>[`${2*n}×0`,`${n}×0`],h:'Rewrite each side as height × width',
+  t:`Same amounts, written as multiplication. You can check the left one with other numbers: 5² − 3² is 16, and (5 + 3) × (5 − 3) is 16 too. So each side is now a strip, and both strips are ${G} wide. Since ${A} equals ${B}, <b>that width is zero.</b>`,
+  g:`So close. This line is true, but only because both sides are zero. With 3s, it says 6 × 0 = 3 × 0. Look at what happens right after it.`},
+ {l:`${A} + ${B}`,r:B,c:n=>[2*n,n],bad:1,h:'Divide both sides by (a − b)',
+  t:`Here's the break. They cross out ${G} on both sides because it matches. Crossing it out means dividing by it, and it's zero. All we knew was that two strips with no width had the same area. That says nothing about their heights, and the heights never matched.`,
+  g:`That's it. To get here they crossed out ${G} on both sides, which means dividing by it. But ${A} and ${B} are the same number, so ${G} is <b>zero</b>, and you can't divide by zero. With 3s, this line says 6 = 3.`},
+ {l:`2${B}`,r:B,c:n=>[2*n,n],bad:1,h:'Swap a for b',
+  t:`A fair move, since they're equal. ${A} + ${B} becomes ${B} + ${B}. But it starts from a false line, so it lands on a false line.`,
+  g:`It is false, but it isn't where things went wrong. The swap was fair. It inherited the problem from a line above.`},
+ {l:'2',r:'1',c:n=>[2,1],bad:1,h:'Divide both sides by b',
+  t:`Also a fair move, because ${B} isn't zero. The ending is ridiculous, but it was already broken two lines earlier.`,
+  g:`False for sure. But it's only the last thing to fall. Keep looking for the <b>first</b> false line.`}
+];
+
+function build(el,data,cb,chk){
+ el.innerHTML=data.map((d,i)=>`<li><button aria-label="Line ${i+1}"><span class="l">${d.l}</span><span class="e">=</span><span>${d.r}</span>${chk?'<span class="chk"></span>':''}</button></li>`).join('');
+ [...el.children].forEach((li,i)=>{const b=li.firstChild;b.removeAttribute('aria-label');b.onclick=()=>cb(i)});
+}
+function guess(el,say,data,key){
+ build(el,data,i=>{
+  const hit=i===key;say.innerHTML=data[i].g;
+  [...el.children].forEach((li,k)=>{
+   li.firstChild.classList.toggle('on',k===i&&!hit);
+   if(hit){li.firstChild.classList.toggle('bad',k===key);li.classList.toggle('fell',k>=key);li.classList.toggle('after',k>key)}
+  });
+  if(hit)el.classList.add('snapped');
+ });
+}
+guess($('hero'),$('heroSay'),L,4);
+
+/* animated picture */
+const NS='http://www.w3.org/2000/svg',svg=$('stage'),C={a:'#1746d1',b:'#dc3a14',ab:'#7b2a8c',k:'#111'};
+const ids=['Lt','Lb','R','CL','CR'],cur={},el={};
+ids.forEach(id=>{cur[id]=[180,215,0,0,0];el[id]=svg.appendChild(document.createElementNS(NS,'rect'))});
+const labels=svg.appendChild(document.createElementNS(NS,'g'));
+const draw=()=>ids.forEach(id=>{const[x,y,w,h,o]=cur[id];for(const[k,v]of Object.entries({x:x-w/2,y,width:Math.max(0,w),height:Math.max(0,h),opacity:o}))el[id].setAttribute(k,v)});
+// shape = [centre x, top, width, height, opacity, colour]; anything unlisted fades out where it is
+const T=(t,x,y,c='k',s=26,i=0)=>({t,x,y,c,s,i}),eq=(t='=')=>T(t,320,232,'k',64);
+const post=w=>({Lt:[180,90,w,130,1,'a'],Lb:[180,220,w,130,1,'b'],R:[460,220,w,130,1,'b']});
+const sq={Lt:[180,150,130,130,1,'a'],R:[460,150,130,130,1,'ab']};
+const F=[
+ [{s:{Lt:[180,207,130,16,1,'a'],R:[460,207,130,16,1,'b']},t:[T('a',180,190,'a',36,1),T('b',460,190,'b',36,1),eq()]}],
+ [{s:sq,t:[T('a',180,316,'a',32,1),T('a',96,224,'a',32,1),T('a',460,316,'a',32,1),T('b',376,224,'b',32,1),eq()]}],
+ [{s:{...sq,CL:[180,8,130,130,1,'b'],CR:[460,8,130,130,1,'b']},t:[T('take away b²',320,80,'b',26),eq()],hold:900},
+  {s:{...sq,CL:[180,150,130,130,1,'b'],CR:[460,150,130,130,1,'b']},t:[eq()],hold:300},
+  {s:{},t:[T('0',180,240,'k',84),T('0',460,240,'k',84),eq(),T('nothing left on either side',320,350)]}],
+ [{s:post(100),t:[T('Pretend a is a little bigger than b.',320,44),T('a',108,165,'a',32,1),T('b',108,295,'b',32,1),T('b',388,295,'b',32,1),T('a − b wide',180,386,'g'),T('a − b wide',460,386,'g')],hold:2400},
+  {s:post(3),t:[T('But they are equal, so the width is 0.',320,44),T('a',150,165,'a',32,1),T('b',150,295,'b',32,1),T('b',430,295,'b',32,1),T('0 wide',180,386,'g'),T('0 wide',460,386,'g'),eq()]}],
+ [{s:post(3),t:[T('Ignore the width...',320,44)],hold:1000},
+  {s:post(60),t:[T('...and claim the heights match.',320,44),T('a',126,165,'a',32,1),T('b',126,295,'b',32,1),T('b',406,295,'b',32,1),eq('≠')]}],
+ [{s:{...post(60),Lt:[180,90,60,127,1,'b']},t:[T('b',126,165,'b',32,1),T('b',126,295,'b',32,1),T('b',406,295,'b',32,1),eq('≠')]}],
+ [{s:{Lt:[180,86,130,130,1,'k'],Lb:[180,220,130,130,1,'k'],R:[460,220,130,130,1,'k']},t:[T('2',180,396,'k',40),T('1',460,396,'k',40),eq('≠')]}]
+];
+let run=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function text(ts){
+ labels.innerHTML=ts.map(o=>`<text class="fade" x="${o.x}" y="${o.y}" style="font-size:${o.s}px;fill:${o.c==='g'?'#0a7550':C[o.c]};${o.i?'font-style:italic;font-weight:700':''}">${o.t}</text>`).join('');
+}
+function tween(to,me){
+ const from={};ids.forEach(id=>{
+  from[id]=[...cur[id]];const t=to[id];
+  if(t){if(!from[id][4])from[id]=[t[0],t[1]+t[3]/2,0,0,0];el[id].style.fill=C[t[5]]}
+ });
+ // cutters drop in from above rather than growing in place
+ const end=id=>to[id]||[from[id][0],from[id][1]+from[id][3]/2,0,0,0];
+ return new Promise(done=>{
+  const t0=performance.now(),D=calm?1:850;
+  (function step(now){
+   if(me!==run)return done();
+   const p=Math.min(1,Math.max(0,(now-t0)/D)),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+   ids.forEach(id=>{const z=end(id);cur[id]=from[id].map((v,i)=>v+(z[i]-v)*e)});
+   draw();p<1?requestAnimationFrame(step):done();
+  })(t0);
+ });
+}
+async function scene(i){
+ const me=++run;
+ for(const f of F[i]){text(f.t);await tween(f.s,me);if(me!==run)return false;if(f.hold)await wait(f.hold);if(me!==run)return false}
+ return true;
+}
+
+let at=0,n=3,playing=0;
+build($('list'),L,i=>{stop();go(i)},true);
+function paint(){
+ $('n').textContent=n;$('dn').disabled=n<=1;$('up').disabled=n>=9;
+ [...$('list').children].forEach((li,i)=>{
+  const b=li.firstChild,[x,y]=L[i].c(n);
+  li.classList.toggle('seen',i<=at);li.classList.toggle('after',i>at);
+  b.classList.toggle('on',i===at);b.classList.toggle('bad',i<=at&&!!L[i].bad);
+  if(i===at)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  li.querySelector('.chk').textContent=`${x} ${L[i].bad?'≠':'='} ${y}`;
+ });
+ $('back').disabled=at===0;$('next').disabled=at===6;
+}
+function go(i){at=i;paint();$('cap').innerHTML=`<h3>${L[i].h}</h3><p>${L[i].t}</p>`;return scene(i)}
+function stop(){playing=0;$('play').textContent='Play it all'}
+$('back').onclick=()=>{stop();if(at)go(at-1)};
+$('next').onclick=()=>{stop();if(at<6)go(at+1)};
+$('play').onclick=async()=>{
+ if(playing)return stop();
+ const me=playing=Date.now();$('play').textContent='Pause';
+ for(let i=at===6?0:at;i<7;i++){
+  const ok=await go(i);if(!ok||playing!==me)return;
+  // time to read the caption
+  await wait(2500+$('cap').textContent.length*38);if(playing!==me)return;
+ }
+ stop();
+};
+$('dn').onclick=()=>{if(n>1){n--;paint()}};$('up').onclick=()=>{if(n<9){n++;paint()}};
+go(0);
+
+/* strips */
+function strips(){
+ const w=+$('w').value;
+ $('s1').style.width=$('s2').style.width=w*Math.min(15,innerWidth/52)+'px';
+ $('m1').textContent=`6 × ${w} = ${6*w}`;$('m2').textContent=`${3*w} = 3 × ${w}`;$('ms').textContent=w?'≠':'=';
+ $('v').innerHTML=w?`The areas are ${6*w} and ${3*w}. The tall strip is always twice as big, however thin you go.`
+  :`<b>Now they're equal.</b> Both areas are 0. But one strip is still 6 tall and the other is still 3. Going from "same area" to "same height" is what dividing by zero does, and it's how 2 became 1.`;
+}
+$('w').oninput=strips;addEventListener('resize',strips);strips();
+
+/* division by zero */
+function quiz(box,out,opts,test,msg){
+ const hit=new Set();
+ opts.forEach(o=>{const b=box.appendChild(document.createElement('button'));b.textContent=String(o).replace('-','−');
+  b.onclick=()=>{const y=test(o);b.classList.add(y?'yes':'no');if(y)hit.add(o);out.innerHTML=msg(String(o).replace('-','−'),y,hit.size)}});
+}
+const O=[1,2,7,100,-4];
+quiz($('q5'),$('a5'),O,o=>o*5===10,(o,y)=>y?`2 × 5 = 10. Only one number works, so 10 ÷ 5 has an answer: 2.`:`${o} × 5 isn't 10. Try another.`);
+quiz($('q0'),$('a0'),O,()=>true,(o,y,c)=>c<3?`${o} × 0 = 0. That works. Try another.`:`${o} × 0 = 0. That works too. <b>They all do.</b> Multiplying by zero erases the number you started with, so there's nothing to go back to. The proof goes back anyway, and picks the answer it wants.`);
+
+/* practice */
+const X='<i>x</i>';
+guess($('prac'),$('pracSay'),[
+ {l:X,r:'−3',g:`That's the starting point. We were told this one.`},
+ {l:X+S,r:'9',g:`True. Both sides were squared, and −3 × −3 is 9.`},
+ {l:X,r:'√9',g:`<b>You got it.</b> Put the number in: −3 on the left, 3 on the right. The move was undoing a square, but both 3 and −3 square to 9. Like multiplying by zero, squaring erases something, here the minus sign. They went back and picked the wrong one.`},
+ {l:X,r:'3',g:`False, but it came from the line above. √9 really is 3, so this move was fair. Go up one.`},
+ {l:'−3',r:'3',g:`False, but this is only the ending. Find the first line where the two sides don't match.`}
+],2);
+</script>
+</body>
+</html>
